@@ -2,24 +2,36 @@
 
 ![Indicator Preview](https://www.tradingview.com/x/af8F1G38/)
 
-### 🔗 TradingView Script
+### Sources
 
-* **RSIxLVMCB (Lean Edition):** [https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/](https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/)
+* **Bjorgum RSI:** [https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/](https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/)
 * **Original Cipher B (VuManChu):** [https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/](https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/)
 
 ---
 
-## 📘 Overview
+## Overview
 
-**Bjorgum RSI × Lean VuManChu Cipher B (RSIxLVMCB)** combines the **WaveTrend Oscillator** and **RSI momentum** visualization with enhanced **divergence detection**, **color-coded RSI gradients**, and **custom alert conditions** — all designed for clear and responsive trading signals.
+**Bjorgum RSI × Lean VuManChu Cipher B (RSIxLVMCB)** combines the **WaveTrend Oscillator** and **RSI momentum** visualization with **divergence detection**, **color-coded RSI gradients**, and **custom alert conditions**.
 
-This indicator fuses the **VuManChu Cipher B Divergence logic** with **Bjorgum’s adaptive RSI layer**, delivering a compact and flexible visual tool suitable for both fast and slow market analysis.
+This indicator fuses the **VuManChu Cipher B Divergence logic** with **Bjorgum’s adaptive RSI layer**,
 
 ---
 
-## ⚙️ Core Features
+## Why “Lean”
 
-### 🌀 WaveTrend (WT)
+The “**Lean**” version of VuManChu Cipher B is a **streamlined build** — unnecessary or redundant components from the original Cipher B have been **removed or optimized**.
+
+* **Reduced code complexity** and faster execution
+* **Cleaner visual output** with only essential signals
+* **Easier customization** for RSI and divergence logic
+
+In short, “Lean” means **only what I need**, as I use this daily.
+
+---
+
+## Core Features
+
+### WaveTrend (WT)
 
 * **Customizable Channel & Average Lengths**
 * **Overbought/Oversold Levels (3-Tier)**
@@ -27,7 +39,7 @@ This indicator fuses the **VuManChu Cipher B Divergence logic** with **Bjorgum�
 * **Buy / Sell / Gold Signals**
 * **Multi-level Divergence Color Coding**
 
-### 💧 RSI Layer
+### RSI Layer
 
 * Adjustable RSI **source**, **length**, and **speed mode** (`Fast` or `Slow`)
 * Three color schemes:
@@ -38,7 +50,7 @@ This indicator fuses the **VuManChu Cipher B Divergence logic** with **Bjorgum�
 * Configurable **Overbought**, **Oversold**, and **Midline** thresholds
 * Optional **bar coloring** based on RSI zone
 
-### 💵 MFI Integration
+### MFI Integration
 
 * Optional **Money Flow Index** display
 * Adjustable **period**, **multiplier**, and **Y offset**
@@ -46,7 +58,7 @@ This indicator fuses the **VuManChu Cipher B Divergence logic** with **Bjorgum�
 
 ---
 
-## 🎨 Customization Options
+## Customization Options
 
 | Category               | Key Inputs                                                          |
 | ---------------------- | ------------------------------------------------------------------- |
@@ -61,7 +73,7 @@ This indicator fuses the **VuManChu Cipher B Divergence logic** with **Bjorgum�
 
 ---
 
-## 🧭 Alerts
+## Alerts
 
 Pre-configured **TradingView alert conditions** for:
 
@@ -69,20 +81,10 @@ Pre-configured **TradingView alert conditions** for:
 * Golden Buy signals
 * RSI crossovers (midline, OB/OS)
 * RSI momentum shifts (momo up/down)
-
----
-
-## 🧩 Technical Highlights
-
-* **Multi-timeframe capable:** Uses `request.security()` for stable WT and MFI data.
-* **Divergence logic:** Built from fractalized pattern recognition.
-* **Performance optimized:** Efficient computation despite layered overlays.
-* **Highly customizable:** Fine-tune color palettes, thresholds, and transparency.
-
 ---
 
 ## 📄 Credits
 
-* **Original Base:** [VuManChu Cipher B Divergences](https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/)
-* **RSI Integration & Design:** Bjorgum (Lean adaptation)
+* **Bjorgum RSI:** [https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/](https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/)
+* **Original Cipher B (VuManChu):** [https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/](https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/)
 * **Version:** Pine Script v6
