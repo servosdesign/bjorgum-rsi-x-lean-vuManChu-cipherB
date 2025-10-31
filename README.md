@@ -5,7 +5,7 @@
 ### Sources
 
 * **Bjorgum RSI:** [https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/](https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/)
-* **Original Cipher B (VuManChu):** [https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/](https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/)
+* **VuManChu Cipher B + Divergences:** [https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/](https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/)
 
 ---
 
@@ -86,5 +86,5 @@ Pre-configured **TradingView alert conditions** for:
 ## 📄 Credits
 
 * **Bjorgum RSI:** [https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/](https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/)
-* **Original Cipher B (VuManChu):** [https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/](https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/)
+* **VuManChu Cipher B + Divergences:** [https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/](https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/)
 * **Version:** Pine Script v6
