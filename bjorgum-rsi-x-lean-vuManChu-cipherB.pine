@@ -1,0 +1,281 @@
+//@version=6
+indicator(title = "Bjorgum RSI x Lean VuManChu Cipher B", shorttitle = "RSIxLVMCB", precision=2, timeframe="", timeframe_gaps=true)
+
+wtShow              = input.bool(true,  title = "Show WaveTrend",                           group = "WaveTrend Settings")
+wtBuyShow           = input.bool(true,  title = "Show Buy dots",                            group = "WaveTrend Settings")
+wtGoldShow          = input.bool(true,  title = "Show Gold dots",                           group = "WaveTrend Settings")
+wtSellShow          = input.bool(true,  title = "Show Sell dots",                           group = "WaveTrend Settings")
+wtDivShow           = input.bool(true,  title = "Show Div. dots",                           group = "WaveTrend Settings")
+wtChannelLen        = input.int(9,      title = "WT Channel Length",                        group = "WaveTrend Settings")
+wtAverageLen        = input.int(12,     title = "WT Average Length",                        group = "WaveTrend Settings")
+wtMASource          = input.source(hlc3,title = "WT MA Source",                             group = "WaveTrend Settings")
+wtMALen             = input.int(3,      title = "WT MA Length",                             group = "WaveTrend Settings")
+
+obLevel             = input.int(53,     title = "WT Overbought Level 1",                    group = "WaveTrend Settings")
+obLevel2            = input.int(60,     title = "WT Overbought Level 2",                    group = "WaveTrend Settings")
+obLevel3            = input.int(100,    title = "WT Overbought Level 3",                    group = "WaveTrend Settings")
+osLevel             = input.int(-53,    title = "WT Oversold Level 1",                      group = "WaveTrend Settings")
+osLevel2            = input.int(-60,    title = "WT Oversold Level 2",                      group = "WaveTrend Settings")
+osLevel3            = input.int(-75,    title = "WT Oversold Level 3",                      group = "WaveTrend Settings")
+
+wtShowDiv           = input.bool(true,  title = "Show WT Regular Divergences",              group = "WaveTrend Settings")
+wtShowHiddenDiv     = input.bool(false, title = "Show WT Hidden Divergences",               group = "WaveTrend Settings")
+showHiddenDiv_nl    = input.bool(true,  title = "Not apply OB/OS Limits on Hidden Divergences", group = "WaveTrend Settings")
+wtDivOBLevel        = input.int(45,     title = "WT Bearish Divergence min",                group = "WaveTrend Settings")
+wtDivOSLevel        = input.int(-65,    title = "WT Bullish Divergence min",                group = "WaveTrend Settings")
+
+wtDivOBLevel_addshow= input.bool(true,  title = "Show 2nd WT Regular Divergences",          group = "WaveTrend Settings")
+wtDivOBLevel_add    = input.int(15,     title = "WT 2nd Bearish Divergence",                group = "WaveTrend Settings")
+wtDivOSLevel_add    = input.int(-40,    title = "WT 2nd Bullish Divergence 15 min",         group = "WaveTrend Settings")
+
+rsiMFIShow          = input.bool(true,  title = "Show MFI",                                 group = "MFI Settings")
+rsiMFIperiod        = input.int(60,     title = "MFI Period",                               group = "MFI Settings")
+rsiMFIMultiplier    = input.float(150,  title = "MFI Area multiplier",                      group = "MFI Settings")
+rsiMFIPosY          = input.float(2.5,  title = "MFI Area Y Pos",                           group = "MFI Settings")
+
+rsiSRC              = input.source(close, title = "RSI Source",                             group = "RSI Internal Settings")
+rsiLen              = input.int(14,       title = "RSI Length",                             group = "RSI Internal Settings")
+
+strat               = input.string(title="Select a Speed", defval="Fast", options=["Fast","Slow"], group="RSI Speed Control")
+fastLen             = input.int(title="Fast Length", defval=5,  minval=1, group="RSI Speed Control")
+slowLen             = input.int(title="Slow Length", defval=14, minval=1, group="RSI Speed Control")
+srcRSI              = input.source(close, title="Source", group="General")
+
+colSel              = input.string(title="Color Scheme", defval="Incremental", options=["Incremental","Heat Map","Tri-Color"], group="Color Scheme")
+
+rsi5Col             = input.color(#3ee145, "RSI 0-5",        group="Incremental Colors")
+rsi10Col            = input.color(#3ee145, "RSI 5-10",       group="Incremental Colors")
+rsi15Col            = input.color(#3ee145, "RSI 10-15",      group="Incremental Colors")
+rsi20Col            = input.color(#3ee145, "RSI 15-20",      group="Incremental Colors")
+rsi25Col            = input.color(#3ee145, "RSI 20-25",      group="Incremental Colors")
+rsi30Col            = input.color(#3ee145, "RSI 25-30",      group="Incremental Colors")
+rsi35Col            = input.color(#f77c80, "RSI 30-35",      group="Incremental Colors")
+rsi40Col            = input.color(#f77c80, "RSI 35-40",      group="Incremental Colors")
+rsi45Col            = input.color(#f77c80, "RSI 40-45",      group="Incremental Colors")
+rsi50Col            = input.color(#f77c80, "RSI 45-50",      group="Incremental Colors")
+rsi55Col            = input.color(#b39ddb, "RSI 50-55",      group="Incremental Colors")
+rsi60Col            = input.color(#b39ddb, "RSI 55-60",      group="Incremental Colors")
+rsi65Col            = input.color(#b39ddb, "RSI 60-65",      group="Incremental Colors")
+rsi70Col            = input.color(#b39ddb, "RSI 65-70",      group="Incremental Colors")
+rsi75Col            = input.color(#ffeb3b, "RSI 70-75",      group="Incremental Colors")
+rsi80Col            = input.color(#ffeb3b, "RSI 75-80",      group="Incremental Colors")
+rsi85Col            = input.color(#fbc02d, "RSI 80-85",      group="Incremental Colors")
+rsi90Col            = input.color(#fbc02d, "RSI 85-90",      group="Incremental Colors")
+rsi95Col            = input.color(#fccbcd, "RSI 90-95",      group="Incremental Colors")
+rsi100Col           = input.color(#fccbcd, "RSI 95-100",     group="Incremental Colors")
+
+bullCol             = input.color(#0000ff, "Bull Color", group="2 Color Heat Map")
+bearCol             = input.color(#ff0000, "Bear Color", group="2 Color Heat Map")
+
+triBullCol          = input.color(#3BB3E4, "Bull Color", group="3 Color Scheme")
+triMidCol           = input.color(#b2b5be, "Mid Color",  group="3 Color Scheme")
+triBearCol          = input.color(#ffeb3b, "Bear Color", group="3 Color Scheme")
+
+showB               = input.bool(true, "Show Overbought Line",  group="Horizontal Plots")
+showMid             = input.bool(true,  "Show Mid Line",         group="Horizontal Plots")
+showS               = input.bool(true, "Show Oversold Line",    group="Horizontal Plots")
+overB               = input.int(80,     "Overbought Level",      group="Horizontal Plots")
+midLvl              = input.int(50,     "Mid Level",             group="Horizontal Plots")
+overS               = input.int(20,     "Oversold Level",        group="Horizontal Plots")
+overBCol            = input.color(#b2b5be, "", group="Horizontal Plots")
+midCol              = input.color(#b2b5be, "", group="Horizontal Plots")
+overSCol            = input.color(#b2b5be, "", group="Horizontal Plots")
+overBTransp         = input.int(65, "", group="Horizontal Plots")
+midTransp           = input.int(65, "", group="Horizontal Plots")
+overSTransp         = input.int(65, "", group="Horizontal Plots")
+
+fillCol             = input.color(#ffffff, "", group="Fill Color")
+fillTransp          = input.int(90, "", group="Fill Color")
+
+showcol             = input.bool(false, "Bar Color", group="Optional Bar Color")
+
+colorRed        = #ff0000
+colorGreen      = #3fff00
+colorOrange     = #e2a400
+colorWhite      = #ffffff
+
+colorWT1blue    = input.color(color.new(#d1c4e9, 0),  "WT1 Fill",            group = "Color Settings")
+colorWT2purple  = input.color(color.new(#1f1559, 0),  "WT2 Fill",            group = "Color Settings")
+rsiMFIColorAbove= input.color(color.new(#3ee145, 0),  "MFI Color > 0",       group = "Color Settings")
+rsiMFIColorBelow= input.color(color.new(#ff3d2e, 0),  "MFI Color < 0",       group = "Color Settings")
+WTBearDivColorDown = input.color(color.new(#e60000, 0),"WT Bear Div",        group = "Color Settings")
+wtBullDivColorUp   = input.color(color.new(#00e676, 0),"WT Bull Div",        group = "Color Settings")
+signalcolorup      = input.color(color.new(#00e676, 0),"WT Buy Dot",         group = "Color Settings")
+signalcolordown    = input.color(color.new(#ff0000, 0),"WT Sell Dot",        group = "Color Settings")
+
+f_top_fractal(src) =>
+    src[4] < src[2] and src[3] < src[2] and src[2] > src[1] and src[2] > src[0]
+
+f_bot_fractal(src) =>
+    src[4] > src[2] and src[3] > src[2] and src[2] < src[1] and src[2] < src[0]
+
+f_fractalize(src) =>
+    is_top = f_top_fractal(src)
+    is_bot = f_bot_fractal(src)
+    result = is_top ? 1 : is_bot ? -1 : 0
+    result
+
+f_findDivs(src, topLimit, botLimit, useLimits) =>
+    fractalTop = f_fractalize(src) > 0 and (useLimits ? src[2] >= topLimit : true) ? src[2] : na
+    fractalBot = f_fractalize(src) < 0 and (useLimits ? src[2] <= botLimit : true) ? src[2] : na
+    fractalTopBool = not na(fractalTop)
+    fractalBotBool = not na(fractalBot)
+    highPrev   = ta.valuewhen(fractalTopBool, src[2], 0)[2]
+    highPrice  = ta.valuewhen(fractalTopBool, high[2], 0)[2]
+    lowPrev    = ta.valuewhen(fractalBotBool, src[2], 0)[2]
+    lowPrice   = ta.valuewhen(fractalBotBool, low[2], 0)[2]
+    bearSignal = fractalTopBool and high[2] > highPrice and src[2] < highPrev
+    bullSignal = fractalBotBool and low[2] < lowPrice and src[2] > lowPrev
+    bearDivHidden = fractalTopBool and high[2] < highPrice and src[2] > highPrev
+    bullDivHidden = fractalBotBool and low[2] > lowPrice and src[2] < lowPrev
+    [fractalTop, fractalBot, lowPrev, bearSignal, bullSignal, bearDivHidden, bullDivHidden]
+
+f_rsimfi(_period, _multiplier, _tf) =>
+    request.security(syminfo.tickerid, _tf, ta.sma(((close - open) / (high - low)) * _multiplier, _period) - rsiMFIPosY)
+
+f_wavetrend(src, chlen, avg, malen, tf) =>
+    tfsrc        = request.security(syminfo.tickerid, tf, src)
+    esa          = ta.ema(tfsrc, chlen)
+    de           = ta.ema(math.abs(tfsrc - esa), chlen)
+    ci           = (tfsrc - esa) / (0.015 * de)
+    wt1_         = request.security(syminfo.tickerid, tf, ta.ema(ci, avg))
+    wt2_         = request.security(syminfo.tickerid, tf, ta.sma(wt1_, malen))
+    wtOversold_  = wt2_ <= osLevel
+    wtOverbought_= wt2_ >= obLevel
+    wtCross_     = ta.cross(wt1_, wt2_)
+    wtCrossUp_   = wt2_ - wt1_ <= 0
+    wtCrossDown_ = wt2_ - wt1_ >= 0
+    [wt1_, wt2_, wtOversold_, wtOverbought_, wtCross_, wtCrossUp_, wtCrossDown_]
+
+rsi_base     = ta.rsi(rsiSRC, rsiLen)
+
+rsiMFI       = f_rsimfi(rsiMFIperiod, rsiMFIMultiplier, timeframe.period)
+rsiMFIColor  = rsiMFI > 0 ? rsiMFIColorAbove : rsiMFIColorBelow
+
+[wt1, wt2, wtOversold, wtOverbought, wtCross, wtCrossUp, wtCrossDown] = f_wavetrend(wtMASource, wtChannelLen, wtAverageLen, wtMALen, timeframe.period)
+
+[wtFractalTop, wtFractalBot, wtLow_prev, wtBearDiv, wtBullDiv, wtBearDivHidden, wtBullDivHidden] = f_findDivs(wt2, wtDivOBLevel, wtDivOSLevel, true)
+[wtFractalTop_add, wtFractalBot_add, wtLow_prev_add, wtBearDiv_add, wtBullDiv_add, wtBearDivHidden_add, wtBullDivHidden_add] = f_findDivs(wt2, wtDivOBLevel_add, wtDivOSLevel_add, true)
+[wtFractalTop_nl, wtFractalBot_nl, wtLow_prev_nl, wtBearDiv_nl, wtBullDiv_nl, wtBearDivHidden_nl, wtBullDivHidden_nl] = f_findDivs(wt2, 0, 0, false)
+
+wtBearDivHidden_ = showHiddenDiv_nl ? wtBearDivHidden_nl : wtBearDivHidden
+wtBullDivHidden_ = showHiddenDiv_nl ? wtBullDivHidden_nl : wtBullDivHidden
+
+wtBearDivColor       = (wtShowDiv and wtBearDiv) or (wtShowHiddenDiv and wtBearDivHidden_) ? WTBearDivColorDown : na
+wtBullDivColor       = (wtShowDiv and wtBullDiv) or (wtShowHiddenDiv and wtBullDivHidden_) ? wtBullDivColorUp   : na
+
+wtBearDivColor_add   = (wtShowDiv and (wtDivOBLevel_addshow and wtBearDiv_add)) or (wtShowHiddenDiv and (wtDivOBLevel_addshow and wtBearDivHidden_add)) ? WTBearDivColorDown : na
+wtBullDivColor_add   = (wtShowDiv and (wtDivOBLevel_addshow and wtBullDiv_add)) or (wtShowHiddenDiv and (wtDivOBLevel_addshow and wtBullDivHidden_add)) ? wtBullDivColorUp   : na
+
+signalColor = wt2 - wt1 > 0 ? signalcolordown : signalcolorup
+
+buySignal = wtCross and wtCrossUp and wtOversold
+buySignalDiv = (wtShowDiv and wtBullDiv) or (wtShowDiv and wtBullDiv_add)
+buySignalDiv_color = wtBullDiv ? colorGreen : wtBullDiv_add ? color.new(colorGreen, 60) : na
+
+sellSignal = wtCross and wtCrossDown and wtOverbought
+sellSignalDiv = (wtShowDiv and wtBearDiv) or (wtShowDiv and wtBearDiv_add)
+sellSignalDiv_color = wtBearDiv ? colorRed : wtBearDiv_add ? color.new(colorRed, 60) : na
+
+lastRsi     = ta.valuewhen(not na(wtFractalBot), rsi_base[2], 0)[2]
+wtGoldBuy   = (wtShowDiv and wtBullDiv) and wtLow_prev <= osLevel3 and wt2 > osLevel3 and wtLow_prev - wt2 <= -5 and lastRsi < 30
+
+useFast     = strat == "Fast"
+useSlow     = strat == "Slow"
+bj_len      = useFast ? fastLen : useSlow ? slowLen : slowLen
+bj_rsi      = ta.rsi(srcRSI, bj_len)
+
+bjCol =
+     bj_rsi > 0  and bj_rsi <= 5  ? rsi5Col  :
+     bj_rsi > 5  and bj_rsi <= 10 ? rsi10Col :
+     bj_rsi > 10 and bj_rsi <= 15 ? rsi15Col :
+     bj_rsi > 15 and bj_rsi <= 20 ? rsi20Col :
+     bj_rsi > 20 and bj_rsi <= 25 ? rsi25Col :
+     bj_rsi > 25 and bj_rsi <= 30 ? rsi30Col :
+     bj_rsi > 30 and bj_rsi <= 35 ? rsi35Col :
+     bj_rsi > 35 and bj_rsi <= 40 ? rsi40Col :
+     bj_rsi > 40 and bj_rsi <= 45 ? rsi45Col :
+     bj_rsi > 45 and bj_rsi <= 50 ? rsi50Col :
+     bj_rsi > 50 and bj_rsi <= 55 ? rsi55Col :
+     bj_rsi > 55 and bj_rsi <= 60 ? rsi60Col :
+     bj_rsi > 60 and bj_rsi <= 65 ? rsi65Col :
+     bj_rsi > 65 and bj_rsi <= 70 ? rsi70Col :
+     bj_rsi > 70 and bj_rsi <= 75 ? rsi75Col :
+     bj_rsi > 75 and bj_rsi <= 80 ? rsi80Col :
+     bj_rsi > 80 and bj_rsi <= 85 ? rsi85Col :
+     bj_rsi > 85 and bj_rsi <= 90 ? rsi90Col :
+     bj_rsi > 90 and bj_rsi <= 95 ? rsi95Col :
+     bj_rsi > 95 and bj_rsi <= 100? rsi100Col: na
+
+biGradCol   = color.from_gradient(bj_rsi, 30, 70, bearCol, bullCol)
+
+tri_center  = 35 + (65 - 35) / 2
+triGradCol  = bj_rsi >= tri_center ? color.from_gradient(bj_rsi, tri_center, 65, triMidCol, triBullCol) : color.from_gradient(bj_rsi, 35, tri_center, triBearCol, triMidCol)
+
+rsiColorFinal = colSel == "Incremental" ? bjCol : colSel == "Heat Map" ? biGradCol : colSel == "Tri-Color" ? triGradCol : na
+
+rsicross    = ta.cross(bj_rsi, midLvl)
+rsiup       = ta.crossover(bj_rsi, midLvl)
+rsidwn      = ta.crossunder(bj_rsi, midLvl)
+rsiob       = ta.crossover(bj_rsi, overB)
+rsios       = ta.crossunder(bj_rsi, overS)
+rsicd       = ta.crossunder(bj_rsi, overB)
+rsicu       = ta.crossover(bj_rsi, overS)
+
+scaled_rsi     = (bj_rsi * 2) - 100
+scaled_overS   = (overS   * 2) - 100
+scaled_midLvl  = (midLvl  * 2) - 100
+scaled_overB   = (overB   * 2) - 100
+
+bgcolor(na)
+
+zLine = plot(0, color = color.new(colorWhite, 50))
+
+rsiMfiBarTopLine    = plot(rsiMFIShow ? -95 : na, title = "MFI Bar TOP Line",    color = na)
+rsiMfiBarBottomLine = plot(rsiMFIShow ? -99 : na, title = "MFI Bar BOTTOM Line", color = na)
+fill(rsiMfiBarTopLine, rsiMfiBarBottomLine, title = "MFI Bar Colors", color = color.new(rsiMFIColor, 75))
+
+plot(wtShow ? wt1 : na, style = plot.style_area, title = "WT Wave 1", color = color.new(colorWT1blue, 30))
+plot(wtShow ? wt2 : na, style = plot.style_area, title = "WT Wave 2", color = color.new(colorWT2purple, 25))
+
+plot(rsiMFIShow ? rsiMFI : na, style = plot.style_area, title = "rsiMFI", color = color.new(rsiMFIColor, 50))
+
+plot(series = not na(wtFractalTop)      ? wt2[2] : na, title = "WT Bearish Divergence",     color = wtBearDivColor,     linewidth = 2, offset = -2)
+plot(series = not na(wtFractalBot)      ? wt2[2] : na, title = "WT Bullish Divergence",     color = wtBullDivColor,     linewidth = 2, offset = -2)
+
+plot(series = not na(wtFractalTop_add)  ? wt2[2] : na, title = "WT 2nd Bearish Divergence", color = wtBearDivColor_add, linewidth = 2, offset = -2)
+plot(series = not na(wtFractalBot_add)  ? wt2[2] : na, title = "WT 2nd Bullish Divergence", color = wtBullDivColor_add, linewidth = 2, offset = -2)
+
+plot(wtCross ? wt2 : na, title = "Buy and sell circle", color = color.new(signalColor, 15), style = plot.style_circles, linewidth = 3)
+
+plotchar(wtBuyShow  and buySignal     ? -107 : na, title = "Buy circle",             char = "·", color = color.new(colorGreen, 50), location = location.absolute, size = size.small)
+plotchar(wtSellShow and sellSignal    ? 105  : na, title = "Sell circle",            char = "·", color = color.new(colorRed, 50),   location = location.absolute, size = size.small)
+plotchar(wtDivShow  and buySignalDiv  ? -106 : na, title = "Divergence buy circle",  char = "•", color = color.new(buySignalDiv_color, 15),  location = location.absolute, size = size.small, offset = -2)
+plotchar(wtDivShow  and sellSignalDiv ? 106  : na, title = "Divergence sell circle", char = "•", color = color.new(sellSignalDiv_color, 15), location = location.absolute, size = size.small, offset = -2)
+plotchar(wtGoldBuy  and wtGoldShow    ? -106 : na, title = "Gold  buy gold circle",  char = "•", color = color.new(colorOrange, 15),        location = location.absolute, size = size.normal, offset = -2)
+
+plot_rsi = plot(scaled_rsi, title="RSI", color=rsiColorFinal)
+plot_s   = plot(showS  ? scaled_overS   : na, title="Oversold",   color=color.new(overSCol, overSTransp))
+plot_m   = plot(showMid? scaled_midLvl  : na, title="Mid Level",  color=color.new(midCol,   midTransp))
+plot_b   = plot(showB  ? scaled_overB   : na, title="Overbought", color=color.new(overBCol, overBTransp))
+
+fill(plot_m, plot_rsi, color=color.new(fillCol, fillTransp))
+
+barcolor(na(bj_rsi) ? na : showcol ? rsiColorFinal : na)
+
+alertcondition(buySignal,               "Buy (Big green circle)",        "Green circle WaveTrend Oversold")
+alertcondition(buySignalDiv,            "Buy (Big green circle + Div)",  "Buy & WT Bullish Divergence & WT Overbought")
+alertcondition(wtGoldBuy,               "GOLD Buy (Big GOLDEN circle)",  "Green & GOLD circle WaveTrend Overbought")
+alertcondition(wtCross and wtCrossUp,   "Buy (Small green dot)",         "Buy small circle")
+
+alertcondition(sellSignal,              "Sell (Big red circle)",         "Red Circle WaveTrend Overbought")
+alertcondition(sellSignalDiv,           "Sell (Big red circle + Div)",   "Buy & WT Bearish Divergence & WT Overbought")
+alertcondition(wtCross and wtCrossDown, "Sell (Small red dot)",          "Sell small circle")
+
+alertcondition(rsicross, "RSI Signal",     "RSI crossed middle on {{interval}} chart. Price is {{close}}")
+alertcondition(rsiup,    "RSI Cross Up",   "RSI crossed up middle on {{interval}} chart. Price is {{close}}")
+alertcondition(rsidwn,   "RSI Cross Down", "RSI crossed down middle on {{interval}} chart. Price is {{close}}")
+alertcondition(rsiob,    "RSI Overbought", "RSI crossed overbought on {{interval}} chart. Price is {{close}}")
+alertcondition(rsios,    "RSI Oversold",   "RSI crossed oversold on {{interval}} chart. Price is {{close}}")
+alertcondition(rsicd,    "RSI momo down",  "RSI crossed down overbought on {{interval}} chart. Price is {{close}}")
+alertcondition(rsicu,    "RSI momo up",    "RSI crossed up oversold on {{interval}} chart. Price is {{close}}")
