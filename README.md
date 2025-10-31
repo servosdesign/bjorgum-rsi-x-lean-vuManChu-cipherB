@@ -83,7 +83,7 @@ Pre-configured **TradingView alert conditions** for:
 * RSI momentum shifts (momo up/down)
 ---
 
-## 📄 Credits
+## Credits
 
 * **Bjorgum RSI:** [https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/](https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/)
 * **VuManChu Cipher B + Divergences:** [https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/](https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/)
