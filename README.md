@@ -1,6 +1,6 @@
 # Bjorgum RSI × Lean VuManChu Cipher B (RSIxLVMCB)
 
-![Indicator Preview](https://www.tradingview.com/x/af8F1G38/)
+![Indicator Preview](./S&P-preview.png)
 
 ### Sources
 
