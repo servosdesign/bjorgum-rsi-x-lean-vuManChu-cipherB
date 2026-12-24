@@ -1,0 +1,64 @@
+[b]Overview[/b]
+
+WaveTrend RSI Divergence Confirmation is an open-source momentum pane adapted from Bjorgum RSI and VuManChu Cipher B + Divergences. It distinguishes a potential divergence setup from the subsequent return of directional momentum. The aim is to help review an oscillator divergence without treating the pivot itself as an immediate entry.
+
+The combined pane retains the WaveTrend curves, a color-coded RSI on a centered scale, and the legacy candle-body pressure area. The added confirmation process connects them by requiring agreement between RSI and WaveTrend after a regular divergence has been confirmed. This is a conditional observation tool, not a trading strategy or a claim of predictive accuracy.
+
+[b]WaveTrend and divergences[/b]
+
+WaveTrend uses the selected price source (HLC3 by default), its 9-period exponential average and an exponential average of the absolute deviation. It normalizes the price deviation by that smoothed deviation multiplied by 0.015. A 12-period exponential average of the result forms WT1; a 3-period simple average of WT1 forms WT2.
+
+The lavender and dark-purple areas display WT1 and WT2. Small circles indicate confirmed crossings of the two curves. The outer green and red markers identify crossings in the configured oversold and overbought regions (default -53 and +53). The gold marker identifies a more restrictive bullish recovery condition based on regular divergence, a previous WT low of at most -75, a recovery of at least five oscillator points above that low with WT2 above -75, and a previous pivot RSI below 30.
+
+Regular bullish divergence compares two oscillator lows: price makes a lower low while the oscillator makes a higher low. Regular bearish divergence compares highs in the opposite direction. Optional hidden divergence markers identify a higher price low with a lower oscillator low, or a lower price high with a higher oscillator high. There are two configurable sets of regular divergence thresholds; the second set can be disabled.
+
+Pivots use a five-bar pattern centered on the third bar. Two additional bars must finish before the pivot can be confirmed. By default divergence dots are drawn on the confirmation bar, at the earlier pivot's oscillator value when a wave dot is used. The optional earlier-pivot display places those dots two bars back. That option changes visual placement only; it does not move the time at which a signal becomes available.
+
+[b]RSI momentum layer[/b]
+
+The colored line is Wilder's RSI, calculated from the selected RSI source, with a selectable fast (5-period default) or slow (14-period default) length. It is transformed to the shared pane as 2 x RSI - 100. Thus RSI 50 is zero, RSI 80 is +60, and RSI 20 is -60. The transformation is for display; it does not change the underlying RSI calculation.
+
+The incremental color scheme assigns a configurable color to each five-point RSI band. Heat Map and Tri-Color modes interpolate between their selected palette colors. Horizontal RSI thresholds can be adjusted independently. An optional bar-color setting applies the RSI color to the price candles.
+
+[b]RSI/WT confirmation[/b]
+
+The added confirmation process separates divergence detection from momentum agreement. Once a regular divergence has been confirmed on a closed bar, the indicator retains its direction and confirmation time.
+
+[list]
+[*]A bullish setup confirms when RSI is above its selected midpoint and WT1 is above WT2.
+[*]A bearish setup confirms when RSI is below its midpoint and WT1 is below WT2.
+[*]Agreement must occur on the divergence confirmation bar or within the subsequent eight bars by default. A newer divergence replaces a pending setup; an expired setup is discarded.
+[*]Each pending setup can produce at most one confirmation. A teal upward triangle or red downward triangle marks that bar. If both divergence directions occur on the same bar, the pending setup is cleared.
+[/list]
+
+The confirmation window is user-configurable. A value of zero restricts agreement to the divergence confirmation bar. The feature can be hidden independently, and dedicated alerts are available. It does not attempt to establish whether a setup will lead to a profitable reversal.
+
+[b]Candle-body pressure[/b]
+
+The green/red area and narrow strip at the bottom show the legacy MFI-style pressure calculation. It is a simple average of the signed candle body divided by the candle's high-low span, multiplied by the chosen scale and shifted by a vertical offset. Flat candles contribute zero. The default average is 60 bars, the multiplier is 150, and the offset is 2.5.
+
+This calculation does not use traded volume and is not the conventional Money Flow Index. Its purpose is to provide an additional description of recent candle-body direction and size, not to measure actual money entering or leaving an asset.
+
+[b]How to use[/b]
+
+[list=1]
+[*]Apply the script to a standard candlestick chart. Start with the default settings, then choose Fast or Slow RSI depending on the response speed you prefer.
+[*]Observe the WaveTrend curves and colored RSI together. A divergence dot indicates that the price/oscillator comparison has completed; it is not an instruction to trade.
+[*]Watch for the optional confirmation triangles to see whether the selected RSI and WaveTrend state agrees with the pending divergence before the window expires.
+[*]Adjust the divergence thresholds, RSI levels and confirmation window for your analysis. The pressure area can be hidden if it is not useful for a particular market.
+[*]Use TradingView's alert creation dialog to select the specific WaveTrend, RSI, divergence or combined confirmation conditions.
+[/list]
+
+[b]Limitations[/b]
+
+Calculations use the current chart timeframe and available price history. The live waves, RSI and pressure area can change while a candle is open; signal markers and alerts wait for bar closure. Historical pivot markers placed two bars back must not be interpreted as information that was available on that earlier bar. The new confirmation marker is always displayed on its actual confirmation bar.
+
+Different lengths, thresholds, assets and timeframes can produce very different results. The indicators all use related price information, so their agreement is not independent evidence. No performance results, guaranteed reversals, risk controls or automated orders are provided.
+
+[b]Credits and changes[/b]
+
+Bjorgum: Bjorgum RSI, including the selectable speed, color-band visualization and gradient modes.
+
+vumanchu: VuManChu Cipher B + Divergences, including the WaveTrend, fractal divergence, recovery marker and candle-body pressure components.
+
+This adaptation adds the shared centered RSI display and closed-bar divergence-to-momentum confirmation process, makes earlier-pivot drawing optional, corrects misleading pressure and alert labels, and removes redundant same-timeframe data requests. The original author credits are retained in the source. The combined publication is open source under MPL 2.0.

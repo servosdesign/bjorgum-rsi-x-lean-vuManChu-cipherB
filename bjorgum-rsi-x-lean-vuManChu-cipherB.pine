@@ -1,15 +1,21 @@
 //@version=6
-indicator(title = "Bjorgum RSI x Lean VuManChu Cipher B", shorttitle = "RSIxLVMCB", precision=2, timeframe="", timeframe_gaps=true)
+// This source code is subject to the terms of the Mozilla Public License 2.0.
+// https://mozilla.org/MPL/2.0/
+// Derived from Bjorgum RSI (Bjorgum) and VuManChu Cipher B + Divergences (vumanchu).
+// https://www.tradingview.com/script/zbVtO9Zb-Bjorgum-RSI/
+// https://www.tradingview.com/script/Msm4SjwI-VuManChu-Cipher-B-Divergences/
+// Adapted by nomassday: common oscillator scale, confirmation timing and RSI/WT setup state.
+indicator(title = "WaveTrend RSI Divergence Confirmation", shorttitle = "WT RSI", precision=2)
 
 wtShow              = input.bool(true,  title = "Show WaveTrend",                           group = "WaveTrend Settings")
 wtBuyShow           = input.bool(true,  title = "Show Buy dots",                            group = "WaveTrend Settings")
 wtGoldShow          = input.bool(true,  title = "Show Gold dots",                           group = "WaveTrend Settings")
 wtSellShow          = input.bool(true,  title = "Show Sell dots",                           group = "WaveTrend Settings")
 wtDivShow           = input.bool(true,  title = "Show Div. dots",                           group = "WaveTrend Settings")
-wtChannelLen        = input.int(9,      title = "WT Channel Length",                        group = "WaveTrend Settings")
-wtAverageLen        = input.int(12,     title = "WT Average Length",                        group = "WaveTrend Settings")
+wtChannelLen        = input.int(9,      title = "WT Channel Length", minval = 1,            group = "WaveTrend Settings")
+wtAverageLen        = input.int(12,     title = "WT Average Length", minval = 1,            group = "WaveTrend Settings")
 wtMASource          = input.source(hlc3,title = "WT MA Source",                             group = "WaveTrend Settings")
-wtMALen             = input.int(3,      title = "WT MA Length",                             group = "WaveTrend Settings")
+wtMALen             = input.int(3,      title = "WT MA Length", minval = 1,                 group = "WaveTrend Settings")
 
 obLevel             = input.int(53,     title = "WT Overbought Level 1",                    group = "WaveTrend Settings")
 obLevel2            = input.int(60,     title = "WT Overbought Level 2",                    group = "WaveTrend Settings")
@@ -26,15 +32,21 @@ wtDivOSLevel        = input.int(-65,    title = "WT Bullish Divergence min",    
 
 wtDivOBLevel_addshow= input.bool(true,  title = "Show 2nd WT Regular Divergences",          group = "WaveTrend Settings")
 wtDivOBLevel_add    = input.int(15,     title = "WT 2nd Bearish Divergence",                group = "WaveTrend Settings")
-wtDivOSLevel_add    = input.int(-40,    title = "WT 2nd Bullish Divergence 15 min",         group = "WaveTrend Settings")
+wtDivOSLevel_add    = input.int(-40,    title = "WT 2nd Bullish Divergence",                group = "WaveTrend Settings")
+plotPastPivots      = input.bool(false, title = "Place divergence markers on earlier pivots", group = "WaveTrend Settings", tooltip = "Divergences require two later bars to confirm. When enabled, markers are drawn two bars back; alerts still occur at confirmation.")
 
-rsiMFIShow          = input.bool(true,  title = "Show MFI",                                 group = "MFI Settings")
-rsiMFIperiod        = input.int(60,     title = "MFI Period",                               group = "MFI Settings")
+showMomentumConfirm = input.bool(true, title = "Show RSI/WT confirmations", group = "Momentum Confirmation")
+confirmationWindow  = input.int(8, title = "Maximum bars after divergence", minval = 0, maxval = 100, group = "Momentum Confirmation", tooltip = "Wait for RSI and WaveTrend to agree on a closed bar. Zero requires agreement on the divergence confirmation bar.")
+confirmBullColor    = input.color(#00897b, "Bullish confirmation", group = "Momentum Confirmation")
+confirmBearColor    = input.color(#d32f2f, "Bearish confirmation", group = "Momentum Confirmation")
+
+rsiMFIShow          = input.bool(true,  title = "Show candle-body pressure",                 group = "MFI Settings", tooltip = "Legacy Cipher B MFI-style area. A smoothed candle-body/range ratio, not the volume-based Money Flow Index.")
+rsiMFIperiod        = input.int(60,     title = "MFI Period", minval = 1,                    group = "MFI Settings")
 rsiMFIMultiplier    = input.float(150,  title = "MFI Area multiplier",                      group = "MFI Settings")
 rsiMFIPosY          = input.float(2.5,  title = "MFI Area Y Pos",                           group = "MFI Settings")
 
 rsiSRC              = input.source(close, title = "RSI Source",                             group = "RSI Internal Settings")
-rsiLen              = input.int(14,       title = "RSI Length",                             group = "RSI Internal Settings")
+rsiLen              = input.int(14,       title = "RSI Length", minval = 1,                 group = "RSI Internal Settings")
 
 strat               = input.string(title="Select a Speed", defval="Fast", options=["Fast","Slow"], group="RSI Speed Control")
 fastLen             = input.int(title="Fast Length", defval=5,  minval=1, group="RSI Speed Control")
@@ -130,16 +142,16 @@ f_findDivs(src, topLimit, botLimit, useLimits) =>
     bullDivHidden = fractalBotBool and low[2] > lowPrice and src[2] < lowPrev
     [fractalTop, fractalBot, lowPrev, bearSignal, bullSignal, bearDivHidden, bullDivHidden]
 
-f_rsimfi(_period, _multiplier, _tf) =>
-    request.security(syminfo.tickerid, _tf, ta.sma(((close - open) / (high - low)) * _multiplier, _period) - rsiMFIPosY)
+f_rsimfi(_period, _multiplier) =>
+    float bodyRatio = high > low ? (close - open) / (high - low) : 0.0
+    ta.sma(bodyRatio * _multiplier, _period) - rsiMFIPosY
 
-f_wavetrend(src, chlen, avg, malen, tf) =>
-    tfsrc        = request.security(syminfo.tickerid, tf, src)
-    esa          = ta.ema(tfsrc, chlen)
-    de           = ta.ema(math.abs(tfsrc - esa), chlen)
-    ci           = (tfsrc - esa) / (0.015 * de)
-    wt1_         = request.security(syminfo.tickerid, tf, ta.ema(ci, avg))
-    wt2_         = request.security(syminfo.tickerid, tf, ta.sma(wt1_, malen))
+f_wavetrend(src, chlen, avg, malen) =>
+    esa          = ta.ema(src, chlen)
+    de           = ta.ema(math.abs(src - esa), chlen)
+    ci           = de > 0 ? (src - esa) / (0.015 * de) : 0.0
+    wt1_         = ta.ema(ci, avg)
+    wt2_         = ta.sma(wt1_, malen)
     wtOversold_  = wt2_ <= osLevel
     wtOverbought_= wt2_ >= obLevel
     wtCross_     = ta.cross(wt1_, wt2_)
@@ -149,10 +161,10 @@ f_wavetrend(src, chlen, avg, malen, tf) =>
 
 rsi_base     = ta.rsi(rsiSRC, rsiLen)
 
-rsiMFI       = f_rsimfi(rsiMFIperiod, rsiMFIMultiplier, timeframe.period)
+rsiMFI       = f_rsimfi(rsiMFIperiod, rsiMFIMultiplier)
 rsiMFIColor  = rsiMFI > 0 ? rsiMFIColorAbove : rsiMFIColorBelow
 
-[wt1, wt2, wtOversold, wtOverbought, wtCross, wtCrossUp, wtCrossDown] = f_wavetrend(wtMASource, wtChannelLen, wtAverageLen, wtMALen, timeframe.period)
+[wt1, wt2, wtOversold, wtOverbought, wtCross, wtCrossUp, wtCrossDown] = f_wavetrend(wtMASource, wtChannelLen, wtAverageLen, wtMALen)
 
 [wtFractalTop, wtFractalBot, wtLow_prev, wtBearDiv, wtBullDiv, wtBearDivHidden, wtBullDivHidden] = f_findDivs(wt2, wtDivOBLevel, wtDivOSLevel, true)
 [wtFractalTop_add, wtFractalBot_add, wtLow_prev_add, wtBearDiv_add, wtBullDiv_add, wtBearDivHidden_add, wtBullDivHidden_add] = f_findDivs(wt2, wtDivOBLevel_add, wtDivOSLevel_add, true)
@@ -169,16 +181,16 @@ wtBullDivColor_add   = (wtShowDiv and (wtDivOBLevel_addshow and wtBullDiv_add)) 
 
 signalColor = wt2 - wt1 > 0 ? signalcolordown : signalcolorup
 
-buySignal = wtCross and wtCrossUp and wtOversold
-buySignalDiv = (wtShowDiv and wtBullDiv) or (wtShowDiv and wtBullDiv_add)
+buySignal = barstate.isconfirmed and wtCross and wtCrossUp and wtOversold
+buySignalDiv = barstate.isconfirmed and wtShowDiv and (wtBullDiv or (wtDivOBLevel_addshow and wtBullDiv_add))
 buySignalDiv_color = wtBullDiv ? colorGreen : wtBullDiv_add ? color.new(colorGreen, 60) : na
 
-sellSignal = wtCross and wtCrossDown and wtOverbought
-sellSignalDiv = (wtShowDiv and wtBearDiv) or (wtShowDiv and wtBearDiv_add)
+sellSignal = barstate.isconfirmed and wtCross and wtCrossDown and wtOverbought
+sellSignalDiv = barstate.isconfirmed and wtShowDiv and (wtBearDiv or (wtDivOBLevel_addshow and wtBearDiv_add))
 sellSignalDiv_color = wtBearDiv ? colorRed : wtBearDiv_add ? color.new(colorRed, 60) : na
 
 lastRsi     = ta.valuewhen(not na(wtFractalBot), rsi_base[2], 0)[2]
-wtGoldBuy   = (wtShowDiv and wtBullDiv) and wtLow_prev <= osLevel3 and wt2 > osLevel3 and wtLow_prev - wt2 <= -5 and lastRsi < 30
+wtGoldBuy   = barstate.isconfirmed and (wtShowDiv and wtBullDiv) and wtLow_prev <= osLevel3 and wt2 > osLevel3 and wtLow_prev - wt2 <= -5 and lastRsi < 30
 
 useFast     = strat == "Fast"
 useSlow     = strat == "Slow"
@@ -186,7 +198,7 @@ bj_len      = useFast ? fastLen : useSlow ? slowLen : slowLen
 bj_rsi      = ta.rsi(srcRSI, bj_len)
 
 bjCol =
-     bj_rsi > 0  and bj_rsi <= 5  ? rsi5Col  :
+     bj_rsi >= 0 and bj_rsi <= 5  ? rsi5Col  :
      bj_rsi > 5  and bj_rsi <= 10 ? rsi10Col :
      bj_rsi > 10 and bj_rsi <= 15 ? rsi15Col :
      bj_rsi > 15 and bj_rsi <= 20 ? rsi20Col :
@@ -222,6 +234,31 @@ rsios       = ta.crossunder(bj_rsi, overS)
 rsicd       = ta.crossunder(bj_rsi, overB)
 rsicu       = ta.crossover(bj_rsi, overS)
 
+// One active setup. Confirm once, expire, or replace with a newer divergence.
+var int pendingDirection = 0
+var int pendingStart = na
+bool bullishConfirmation = false
+bool bearishConfirmation = false
+if barstate.isconfirmed
+    if buySignalDiv and sellSignalDiv
+        pendingDirection := 0
+        pendingStart := na
+    else if buySignalDiv or sellSignalDiv
+        pendingDirection := buySignalDiv ? 1 : -1
+        pendingStart := bar_index
+
+    if pendingDirection != 0
+        if bar_index - pendingStart > confirmationWindow
+            pendingDirection := 0
+            pendingStart := na
+        else
+            bullishConfirmation := pendingDirection == 1 and bj_rsi > midLvl and wt1 > wt2
+            bearishConfirmation := pendingDirection == -1 and bj_rsi < midLvl and wt1 < wt2
+            if bullishConfirmation or bearishConfirmation
+                pendingDirection := 0
+                pendingStart := na
+
+divergenceOffset = plotPastPivots ? -2 : 0
 scaled_rsi     = (bj_rsi * 2) - 100
 scaled_overS   = (overS   * 2) - 100
 scaled_midLvl  = (midLvl  * 2) - 100
@@ -240,19 +277,21 @@ plot(wtShow ? wt2 : na, style = plot.style_area, title = "WT Wave 2", color = co
 
 plot(rsiMFIShow ? rsiMFI : na, style = plot.style_area, title = "rsiMFI", color = color.new(rsiMFIColor, 50))
 
-plot(series = not na(wtFractalTop)      ? wt2[2] : na, title = "WT Bearish Divergence",     color = wtBearDivColor,     linewidth = 2, offset = -2)
-plot(series = not na(wtFractalBot)      ? wt2[2] : na, title = "WT Bullish Divergence",     color = wtBullDivColor,     linewidth = 2, offset = -2)
+plot(series = barstate.isconfirmed and not na(wtFractalTop) ? wt2[2] : na, title = "WT Bearish Divergence", color = wtBearDivColor, style = plot.style_circles, linewidth = 2, offset = divergenceOffset)
+plot(series = barstate.isconfirmed and not na(wtFractalBot) ? wt2[2] : na, title = "WT Bullish Divergence", color = wtBullDivColor, style = plot.style_circles, linewidth = 2, offset = divergenceOffset)
 
-plot(series = not na(wtFractalTop_add)  ? wt2[2] : na, title = "WT 2nd Bearish Divergence", color = wtBearDivColor_add, linewidth = 2, offset = -2)
-plot(series = not na(wtFractalBot_add)  ? wt2[2] : na, title = "WT 2nd Bullish Divergence", color = wtBullDivColor_add, linewidth = 2, offset = -2)
+plot(series = barstate.isconfirmed and not na(wtFractalTop_add) ? wt2[2] : na, title = "WT 2nd Bearish Divergence", color = wtBearDivColor_add, style = plot.style_circles, linewidth = 2, offset = divergenceOffset)
+plot(series = barstate.isconfirmed and not na(wtFractalBot_add) ? wt2[2] : na, title = "WT 2nd Bullish Divergence", color = wtBullDivColor_add, style = plot.style_circles, linewidth = 2, offset = divergenceOffset)
 
-plot(wtCross ? wt2 : na, title = "Buy and sell circle", color = color.new(signalColor, 15), style = plot.style_circles, linewidth = 3)
+plot(wtShow and barstate.isconfirmed and wtCross ? wt2 : na, title = "Buy and sell circle", color = color.new(signalColor, 15), style = plot.style_circles, linewidth = 3)
 
 plotchar(wtBuyShow  and buySignal     ? -107 : na, title = "Buy circle",             char = "·", color = color.new(colorGreen, 50), location = location.absolute, size = size.small)
 plotchar(wtSellShow and sellSignal    ? 105  : na, title = "Sell circle",            char = "·", color = color.new(colorRed, 50),   location = location.absolute, size = size.small)
-plotchar(wtDivShow  and buySignalDiv  ? -106 : na, title = "Divergence buy circle",  char = "•", color = color.new(buySignalDiv_color, 15),  location = location.absolute, size = size.small, offset = -2)
-plotchar(wtDivShow  and sellSignalDiv ? 106  : na, title = "Divergence sell circle", char = "•", color = color.new(sellSignalDiv_color, 15), location = location.absolute, size = size.small, offset = -2)
-plotchar(wtGoldBuy  and wtGoldShow    ? -106 : na, title = "Gold  buy gold circle",  char = "•", color = color.new(colorOrange, 15),        location = location.absolute, size = size.normal, offset = -2)
+plotchar(wtDivShow  and buySignalDiv  ? -106 : na, title = "Divergence buy circle",  char = "•", color = color.new(buySignalDiv_color, 15),  location = location.absolute, size = size.small, offset = divergenceOffset)
+plotchar(wtDivShow  and sellSignalDiv ? 106  : na, title = "Divergence sell circle", char = "•", color = color.new(sellSignalDiv_color, 15), location = location.absolute, size = size.small, offset = divergenceOffset)
+plotchar(wtGoldBuy  and wtGoldShow    ? -106 : na, title = "Gold  buy gold circle",  char = "•", color = color.new(colorOrange, 15),        location = location.absolute, size = size.normal, offset = divergenceOffset)
+plotshape(showMomentumConfirm and bullishConfirmation ? -116 : na, title = "Bullish RSI/WT confirmation", style = shape.triangleup, location = location.absolute, color = confirmBullColor, size = size.tiny)
+plotshape(showMomentumConfirm and bearishConfirmation ? 116 : na, title = "Bearish RSI/WT confirmation", style = shape.triangledown, location = location.absolute, color = confirmBearColor, size = size.tiny)
 
 plot_rsi = plot(scaled_rsi, title="RSI", color=rsiColorFinal)
 plot_s   = plot(showS  ? scaled_overS   : na, title="Oversold",   color=color.new(overSCol, overSTransp))
@@ -264,18 +303,20 @@ fill(plot_m, plot_rsi, color=color.new(fillCol, fillTransp))
 barcolor(na(bj_rsi) ? na : showcol ? rsiColorFinal : na)
 
 alertcondition(buySignal,               "Buy (Big green circle)",        "Green circle WaveTrend Oversold")
-alertcondition(buySignalDiv,            "Buy (Big green circle + Div)",  "Buy & WT Bullish Divergence & WT Overbought")
-alertcondition(wtGoldBuy,               "GOLD Buy (Big GOLDEN circle)",  "Green & GOLD circle WaveTrend Overbought")
-alertcondition(wtCross and wtCrossUp,   "Buy (Small green dot)",         "Buy small circle")
+alertcondition(buySignalDiv,            "Buy (Big green circle + Div)",  "Confirmed bullish WaveTrend divergence")
+alertcondition(wtGoldBuy,               "GOLD Buy (Big GOLDEN circle)",  "Confirmed WaveTrend bullish divergence recovery")
+alertcondition(barstate.isconfirmed and wtCross and wtCrossUp, "Buy (Small green dot)", "Confirmed bullish WaveTrend cross")
 
 alertcondition(sellSignal,              "Sell (Big red circle)",         "Red Circle WaveTrend Overbought")
-alertcondition(sellSignalDiv,           "Sell (Big red circle + Div)",   "Buy & WT Bearish Divergence & WT Overbought")
-alertcondition(wtCross and wtCrossDown, "Sell (Small red dot)",          "Sell small circle")
+alertcondition(sellSignalDiv,           "Sell (Big red circle + Div)",   "Confirmed bearish WaveTrend divergence")
+alertcondition(barstate.isconfirmed and wtCross and wtCrossDown, "Sell (Small red dot)", "Confirmed bearish WaveTrend cross")
+alertcondition(showMomentumConfirm and bullishConfirmation, "Bullish RSI/WT confirmation", "Bullish divergence followed by RSI and WaveTrend agreement on {{interval}}. Price: {{close}}")
+alertcondition(showMomentumConfirm and bearishConfirmation, "Bearish RSI/WT confirmation", "Bearish divergence followed by RSI and WaveTrend agreement on {{interval}}. Price: {{close}}")
 
-alertcondition(rsicross, "RSI Signal",     "RSI crossed middle on {{interval}} chart. Price is {{close}}")
-alertcondition(rsiup,    "RSI Cross Up",   "RSI crossed up middle on {{interval}} chart. Price is {{close}}")
-alertcondition(rsidwn,   "RSI Cross Down", "RSI crossed down middle on {{interval}} chart. Price is {{close}}")
-alertcondition(rsiob,    "RSI Overbought", "RSI crossed overbought on {{interval}} chart. Price is {{close}}")
-alertcondition(rsios,    "RSI Oversold",   "RSI crossed oversold on {{interval}} chart. Price is {{close}}")
-alertcondition(rsicd,    "RSI momo down",  "RSI crossed down overbought on {{interval}} chart. Price is {{close}}")
-alertcondition(rsicu,    "RSI momo up",    "RSI crossed up oversold on {{interval}} chart. Price is {{close}}")
+alertcondition(barstate.isconfirmed and rsicross, "RSI Signal",     "RSI crossed middle on {{interval}} chart. Price is {{close}}")
+alertcondition(barstate.isconfirmed and rsiup,    "RSI Cross Up",   "RSI crossed up middle on {{interval}} chart. Price is {{close}}")
+alertcondition(barstate.isconfirmed and rsidwn,   "RSI Cross Down", "RSI crossed down middle on {{interval}} chart. Price is {{close}}")
+alertcondition(barstate.isconfirmed and rsiob,    "RSI Overbought", "RSI crossed overbought on {{interval}} chart. Price is {{close}}")
+alertcondition(barstate.isconfirmed and rsios,    "RSI Oversold",   "RSI crossed oversold on {{interval}} chart. Price is {{close}}")
+alertcondition(barstate.isconfirmed and rsicd,    "RSI momo down",  "RSI crossed down overbought on {{interval}} chart. Price is {{close}}")
+alertcondition(barstate.isconfirmed and rsicu,    "RSI momo up",    "RSI crossed up oversold on {{interval}} chart. Price is {{close}}")
